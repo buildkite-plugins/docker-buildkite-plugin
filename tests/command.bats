@@ -31,6 +31,40 @@ setup() {
   unstub docker
 }
 
+@test "Run with mounted agent forwards Agent API endpoint and request headers" {
+  export BUILDKITE_AGENT_BINARY_PATH="/buildkite-agent"
+  export BUILDKITE_AGENT_ENDPOINT="https://agent.buildkite.com/v3"
+  export BUILDKITE_REQUEST_HEADER_BUILDKITE_PIPELINES_SHARD_ID="018"
+  export BUILDKITE_REQUEST_HEADER_X_OTHER="other"
+  export BUILDKITE_REQUEST_HEADERS_NOT_A_HEADER="nope"
+  unset BUILDKITE_PLUGIN_DOCKER_MOUNT_BUILDKITE_AGENT
+
+  stub docker \
+    "run -t -i --rm --init --volume $PWD:/workdir --workdir /workdir --env BUILDKITE_JOB_ID --env BUILDKITE_BUILD_ID --env BUILDKITE_AGENT_ACCESS_TOKEN --volume /buildkite-agent:/usr/bin/buildkite-agent --env BUILDKITE_AGENT_ENDPOINT --env BUILDKITE_REQUEST_HEADER_BUILDKITE_PIPELINES_SHARD_ID --env BUILDKITE_REQUEST_HEADER_X_OTHER --label com.buildkite.job-id=1-2-3-4 image:tag /bin/sh -e -c 'pwd' : echo ran command in docker"
+
+  run "$PWD"/hooks/command
+
+  assert_success
+  assert_output --partial "ran command in docker"
+
+  unstub docker
+}
+
+@test "Run without mounted agent does not forward Agent API endpoint and request headers" {
+  export BUILDKITE_AGENT_ENDPOINT="https://agent.buildkite.com/v3"
+  export BUILDKITE_REQUEST_HEADER_BUILDKITE_PIPELINES_SHARD_ID="018"
+
+  stub docker \
+    "run -t -i --rm --init --volume $PWD:/workdir --workdir /workdir --label com.buildkite.job-id=1-2-3-4 image:tag /bin/sh -e -c 'pwd' : echo ran command in docker"
+
+  run "$PWD"/hooks/command
+
+  assert_success
+  assert_output --partial "ran command in docker"
+
+  unstub docker
+}
+
 @test "Run with BUILDKITE_COMMAND and cleanup remaining containers" {
   export BUILDKITE_COMMAND='command1 "a string"'
   export BUILDKITE_AGENT_BINARY_PATH="/buildkite-agent"
@@ -522,6 +556,8 @@ setup() {
   export BUILDKITE_PLUGIN_DOCKER_ENVIRONMENT_0=MY_TAG=value
   export BUILDKITE_COMMAND="echo hello world"
   export BUILDKITE_ENV_FILE="/tmp/amazing"
+  export BUILDKITE_AGENT_ENDPOINT="https://agent.buildkite.com/v3"
+  export BUILDKITE_REQUEST_HEADER_BUILDKITE_PIPELINES_SHARD_ID="018"
 
   cat << EOF > $BUILDKITE_ENV_FILE
 FOO="BAR"
@@ -529,7 +565,7 @@ A_VARIABLE="with\nnewline"
 EOF
 
   stub docker \
-    "run -t -i --rm --init --volume $PWD:/workdir --workdir /workdir --env MY_TAG=value --env FOO --env A_VARIABLE --label com.buildkite.job-id=1-2-3-4 image:tag /bin/sh -e -c 'echo hello world' : echo ran command in docker"
+    "run -t -i --rm --init --volume $PWD:/workdir --workdir /workdir --env BUILDKITE_AGENT_ENDPOINT --env BUILDKITE_REQUEST_HEADER_BUILDKITE_PIPELINES_SHARD_ID --env MY_TAG=value --env FOO --env A_VARIABLE --label com.buildkite.job-id=1-2-3-4 image:tag /bin/sh -e -c 'echo hello world' : echo ran command in docker"
 
   run "$PWD"/hooks/command
 

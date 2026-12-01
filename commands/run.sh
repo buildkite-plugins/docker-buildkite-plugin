@@ -245,6 +245,18 @@ if [[ -n "${BUILDKITE_AGENT_BINARY_PATH:-}" ]] ; then
   fi
 fi
 
+# Forward the Agent API endpoint and request headers (such as the shard ID) so
+# buildkite-agent in the container talks to the same Agent API as the host agent.
+# The agent sets these after writing BUILDKITE_ENV_FILE, so propagate-environment
+# alone does not include them.
+if [[ -n "${BUILDKITE_AGENT_BINARY_PATH:-}" ]] || [[ "${BUILDKITE_PLUGIN_DOCKER_PROPAGATE_ENVIRONMENT:-false}" =~ ^(true|on|1)$ ]] ; then
+  for name in $(compgen -e) ; do
+    if [[ "$name" == "BUILDKITE_AGENT_ENDPOINT" || "$name" == BUILDKITE_REQUEST_HEADER_* ]] ; then
+      args+=( "--env" "$name" )
+    fi
+  done
+fi
+
 if [[ -n "${BUILDKITE_AGENT_JOB_API_SOCKET:-}" ]] ; then
   # The Job API socket is a Unix domain socket and cannot be bind-mounted into
   # Windows containers (Docker requires the bind source to be a directory),
