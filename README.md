@@ -283,7 +283,7 @@ Whether or not to automatically propagate all* pipeline environment variables in
 
 Note that only pipeline variables will automatically be propagated (what you see in the Buildkite UI). Variables set in proceeding hook scripts will not be propagated to the container.
 
-\* Caveat: only environment variables listed in $BUILDKITE_ENV_FILE will be propagated. This does not include for example variables that you exported in an `environment` hook. If you wish for those to be propagated, try `env-propagation-list`.
+\* Caveat: only environment variables listed in $BUILDKITE_ENV_FILE will be propagated. This does not include for example variables that you exported in an `environment` hook. If you wish for those to be propagated, try `env-propagation-list`. The exception is `BUILDKITE_AGENT_ENDPOINT` and `BUILDKITE_REQUEST_HEADER_*`, which are propagated even though they are not in that file.
 
 ### `propagate-aws-auth-tokens` (optional, boolean)
 
@@ -376,6 +376,8 @@ Set to `true` if you want to enable and are sure that the binary running in the 
 Default: `false`
 
 **Important:** enabling this option will share the `BUILDKITE_AGENT_TOKEN` and `BUILDKITE_AGENT_JOB_API_TOKEN` environment variables (and other related ones) with the container if present.
+
+When the agent is mounted (or `propagate-environment` is enabled), the plugin also shares `BUILDKITE_AGENT_ENDPOINT` and every `BUILDKITE_REQUEST_HEADER_*` environment variable, so `buildkite-agent` commands in the container use the same Agent API endpoint and request headers as the host agent.
 
 #### Job API
 
