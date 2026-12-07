@@ -383,6 +383,16 @@ if [[ "${BUILDKITE_PLUGIN_DOCKER_PROPAGATE_GCP_AUTH_TOKENS:-false}" =~ ^(true|on
 
 fi
 
+# Parse BUILDKITE_DOCKER_DEFAULT_ENVIRONMENT delimited by semi-colons, normalized to
+# ignore spaces and leading or trailing semi-colons. This must stay after every
+# other --env source: docker keeps the last --env for a repeated key, and the
+# agent's value is meant to win over step configuration.
+IFS=';' read -r -a default_environment <<< "${BUILDKITE_DOCKER_DEFAULT_ENVIRONMENT:-}"
+for entry in "${default_environment[@]:-}" ; do
+  trimmed="$(echo -n "$entry" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+  [[ -n "$trimmed" ]] && args+=( "--env" "$trimmed" )
+done
+
 if [[ "${BUILDKITE_PLUGIN_DOCKER_EXPAND_IMAGE_VARS:-false}" =~ ^(true|on|1)$ ]] ; then
   image=$(eval echo "${BUILDKITE_PLUGIN_DOCKER_IMAGE}")
 else
